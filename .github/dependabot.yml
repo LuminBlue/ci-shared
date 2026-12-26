@@ -1,0 +1,13 @@
+# GitHub Actions の週次バージョン更新設定
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "ci"
+    # 公開直後の版を取り込まないよう 7 日間待機する
+    cooldown:
+      default-days: 7

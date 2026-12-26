@@ -1,0 +1,4 @@
+# 同期先リポジトリ一覧（1 行 1 つ）
+# 書式: <repo> <profile>（owner は LuminBlue 固定）
+mac-speech-server swift
+mac-vision-server swift

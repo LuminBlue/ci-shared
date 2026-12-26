@@ -1,0 +1,64 @@
+name: Swift CI
+description: SwiftPM パッケージのビルドとテストを実行する
+
+inputs:
+  package-path:
+    description: Package.swift があるディレクトリ（リポジトリルートからの相対パス）
+    required: false
+    default: "."
+  verbose:
+    description: swift build / test に -v を付与するか（'true' または 'false'）
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Build and test Swift package
+      shell: bash
+      env:
+        INPUT_PACKAGE_PATH: ${{ inputs.package-path }}
+        INPUT_VERBOSE: ${{ inputs.verbose }}
+      run: |
+        set -euo pipefail
+
+        pkg_path="${INPUT_PACKAGE_PATH}"
+        if [ "$pkg_path" != "." ]; then
+          if ! printf '%s\n' "$pkg_path" | grep -Eq '^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$'; then
+            echo "ERROR: 不正な package-path です: $pkg_path" >&2
+            exit 1
+          fi
+          case "/$pkg_path/" in
+            */../*|*/./*)
+              echo "ERROR: package-path に相対移動セグメントは指定できません: $pkg_path" >&2
+              exit 1
+              ;;
+          esac
+        fi
+
+        args=()
+        case "${INPUT_VERBOSE}" in
+          true)
+            args+=("-v")
+            ;;
+          false)
+            ;;
+          *)
+            echo "ERROR: verbose は 'true' または 'false' を指定してください: ${INPUT_VERBOSE}" >&2
+            exit 1
+            ;;
+        esac
+
+        if [ ! -f "${pkg_path}/Package.swift" ]; then
+          echo "Package.swift not found in '${pkg_path}', skipping build and tests."
+          exit 0
+        fi
+
+        cd "${pkg_path}"
+        echo "::group::swift build"
+        swift build "${args[@]}"
+        echo "::endgroup::"
+
+        echo "::group::swift test"
+        swift test "${args[@]}"
+        echo "::endgroup::"

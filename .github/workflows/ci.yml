@@ -1,0 +1,59 @@
+name: CI
+
+# macOS 課金を発生させず、ubuntu-latest 上で Action 入力検証と同期スクリプトを自己検証する
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  self-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check shell script syntax
+        run: bash -n sync/sync.sh
+
+      - name: Verify swift-ci skips when Package.swift is absent
+        uses: $/actions/swift-ci
+
+      - name: Verify swift-ci rejects path traversal
+        id: traversal
+        continue-on-error: true
+        uses: $/actions/swift-ci
+        with:
+          package-path: ../etc
+
+      - name: Assert path traversal failed
+        env:
+          OUTCOME: ${{ steps.traversal.outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "ERROR: 不正な package-path が失敗しませんでした ($OUTCOME)" >&2
+            exit 1
+          fi
+
+      - name: Verify swift-ci rejects dot-dot segment
+        id: dotdot
+        continue-on-error: true
+        uses: $/actions/swift-ci
+        with:
+          package-path: a/../b
+
+      - name: Assert dot-dot segment failed
+        env:
+          OUTCOME: ${{ steps.dotdot.outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "ERROR: .. を含む package-path が失敗しませんでした ($OUTCOME)" >&2
+            exit 1
+          fi
