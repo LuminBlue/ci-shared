@@ -57,3 +57,38 @@ jobs:
             echo "ERROR: .. を含む package-path が失敗しませんでした ($OUTCOME)" >&2
             exit 1
           fi
+
+      - name: Verify node-biome-ci skips when package.json is absent
+        uses: $/actions/node-biome-ci
+
+      - name: Verify node-biome-ci rejects invalid audit-level
+        id: bad-audit
+        continue-on-error: true
+        uses: $/actions/node-biome-ci
+        with:
+          audit-level: invalid
+
+      - name: Assert invalid audit-level failed
+        env:
+          OUTCOME: ${{ steps.bad-audit.outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "ERROR: 不正な audit-level が失敗しませんでした ($OUTCOME)" >&2
+            exit 1
+          fi
+
+      - name: Verify node-biome-ci rejects invalid node-version
+        id: bad-node
+        continue-on-error: true
+        uses: $/actions/node-biome-ci
+        with:
+          node-version: "22; echo bad"
+
+      - name: Assert invalid node-version failed
+        env:
+          OUTCOME: ${{ steps.bad-node.outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "ERROR: 不正な node-version が失敗しませんでした ($OUTCOME)" >&2
+            exit 1
+          fi

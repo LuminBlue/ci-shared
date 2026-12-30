@@ -14,10 +14,17 @@ ci-shared/
 │       ├── ci.yml                  # ubuntu-latest 上での自己検証
 │       └── verify-lockfile.yml     # actions.lock 整合検証
 ├── actions/
+│   ├── node-biome-ci/
+│   │   └── action.yml              # Node.js / Biome / Vitest / tsup 共通 CI
 │   └── swift-ci/
 │       └── action.yml              # SwiftPM build / test 実行
 ├── sync/
 │   ├── files/
+│   │   ├── node-uxp/
+│   │   │   └── .github/
+│   │   │       ├── dependabot.yml  # npm / GitHub Actions 週次更新 + 7 日待機
+│   │   │       └── workflows/
+│   │   │           └── verify-lockfile.yml
 │   │   └── swift/
 │   │       └── .github/
 │   │           ├── dependabot.yml  # Swift 依存の groups 集約 + 7 日待機
@@ -46,7 +53,16 @@ ci-shared/
 | `package-path` | いいえ | `.` | `Package.swift` がある相対ディレクトリ（パストラバーサルを拒否） |
 | `verbose` | いいえ | `true` | `swift build` / `swift test` に `-v` を付けるか（`true` または `false`） |
 
-## 5. 同期手順
+## 5. `actions/node-biome-ci` インターフェース
+
+| Input | 必須 | 既定値 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `node-version` | いいえ | `22` | セットアップする Node.js のバージョン指定 |
+| `audit-level` | いいえ | `high` | `npm audit` の失敗閾値（`low` / `moderate` / `high` / `critical`） |
+
+`ci.yml` 本体は `luminmarcus` と `lumincaption` でパッケージ化手順に差分があるため、各リポジトリ側で呼び出し定義（`permissions: {}`・`concurrency`・`timeout-minutes`・`persist-credentials: false`）を管理し、共通の `verify-lockfile.yml` と `dependabot.yml` のみを `sync/files/node-uxp/` で同期します。
+
+## 6. 同期手順
 
 ```bash
 # 差分確認（既定は dry-run）
