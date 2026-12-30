@@ -2,3 +2,5 @@
 # 書式: <repo> <profile>（owner は LuminBlue 固定）
 mac-speech-server swift
 mac-vision-server swift
+luminmarcus node-uxp
+lumincaption node-uxp
